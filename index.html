@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Energy Prediction</title>
+
+    <!-- Bootstrap 5 CSS desde CDN -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    >
+
+    <!-- Bootstrap Icons desde CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+
+    <style>
+      :root {
+        --energy-bg: #f3f7f6;
+        --energy-primary: #0f766e;
+        --energy-primary-dark: #115e59;
+        --energy-accent: #0284c7;
+        --energy-surface: #ffffff;
+        --energy-border: #dce7e4;
+      }
+
+      body {
+        background-color: var(--energy-bg);
+        color: #1e293b;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .hero-header {
+        background: linear-gradient(135deg, var(--energy-primary-dark), var(--energy-accent));
+        color: #ffffff;
+      }
+
+      .dashboard-card {
+        background-color: var(--energy-surface);
+        border: 1px solid var(--energy-border);
+        border-radius: 1rem;
+      }
+
+      .btn-energy {
+        background-color: var(--energy-primary);
+        border-color: var(--energy-primary);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .btn-energy:hover,
+      .btn-energy:focus {
+        background-color: var(--energy-primary-dark);
+        border-color: var(--energy-primary-dark);
+        color: #ffffff;
+      }
+
+      .btn-energy:disabled {
+        background-color: var(--energy-primary);
+        border-color: var(--energy-primary);
+        opacity: 0.7;
+      }
+
+      .prediction-value {
+        font-size: clamp(2.25rem, 5vw, 3.5rem);
+        font-weight: 700;
+        color: var(--energy-primary-dark);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .trace-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.9rem;
+        word-break: break-all;
+        color: #0f172a;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Cabecera principal -->
+    <header class="hero-header py-4 shadow-sm">
+      <div class="container">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="bg-white bg-opacity-25 rounded-3 p-3 d-flex align-items-center justify-content-center">
+              <i class="bi bi-lightning-charge-fill fs-3" aria-hidden="true"></i>
+            </div>
+            <div>
+              <h1 class="h3 mb-1 fw-bold">Predicción de consumo energético</h1>
+              <p class="mb-0 text-white-50 small">
+                Panel de ejecución y trazabilidad del modelo de predicción
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="predictBtn"
+            type="button"
+            class="btn btn-light btn-lg px-4 fw-semibold shadow-sm d-inline-flex align-items-center justify-content-center gap-2"
+            onclick="predict()"
+          >
+            <i class="bi bi-play-circle-fill text-success" aria-hidden="true"></i>
+            <span id="predictBtnText">Solicitar predicción</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="container my-4 my-md-5 flex-grow-1">
+      <!-- Indicador de carga -->
+      <div
+        id="loadingState"
+        class="dashboard-card p-5 text-center shadow-sm d-none"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;" aria-hidden="true"></div>
+        <h2 class="h5 fw-semibold mb-1">Procesando predicción...</h2>
+        <p class="text-muted mb-0">
+          Consultando el servicio de orquestación y ejecutando el modelo.
+        </p>
+      </div>
+
+      <!-- Alerta de error -->
+      <div
+        id="errorState"
+        class="alert alert-danger d-flex align-items-start gap-3 p-4 rounded-4 shadow-sm d-none"
+        role="alert"
+      >
+        <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+        <div>
+          <h2 class="h6 fw-bold mb-1">No se pudo obtener la predicción</h2>
+          <p id="errorMessage" class="mb-0"></p>
+        </div>
+      </div>
+
+      <!-- Estado inicial antes de solicitar ninguna predicción -->
+      <section
+        id="emptyState"
+        class="dashboard-card p-5 text-center shadow-sm"
+        aria-live="polite"
+      >
+        <div class="text-success mb-3">
+          <i class="bi bi-speedometer2 display-4" aria-hidden="true"></i>
+        </div>
+        <h2 class="h5 fw-semibold mb-2">Sin predicciones solicitadas</h2>
+        <p class="text-muted mb-4 mx-auto" style="max-width: 32rem;">
+          Pulsa el botón <strong>Solicitar predicción</strong> para lanzar una nueva ejecución
+          y visualizar el resultado junto con su trazabilidad.
+        </p>
+        <button
+          type="button"
+          class="btn btn-energy px-4 py-2 d-inline-flex align-items-center gap-2"
+          onclick="predict()"
+        >
+          <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+          <span>Solicitar predicción</span>
+        </button>
+      </section>
+
+      <!-- Resultado de la predicción -->
+      <section id="resultSection" class="d-none" aria-live="polite">
+        <div class="row g-4">
+          <!-- Tarjeta principal: valor de predicción y fecha local -->
+          <div class="col-12 col-lg-7">
+            <div class="dashboard-card p-4 p-md-5 shadow-sm h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success-subtle px-3 py-2">
+                    <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                    Predicción completada
+                  </span>
+                  <i class="bi bi-graph-up-arrow fs-4 text-success" aria-hidden="true"></i>
+                </div>
+
+                <p class="text-uppercase text-muted fw-semibold small mb-2">
+                  Valor estimado por el modelo
+                </p>
+                <div id="predictionValue" class="prediction-value mb-3">--</div>
+              </div>
+
+              <div class="pt-3 border-top d-flex align-items-center gap-2 text-muted small">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span>Generada el: <strong id="predictionTimestamp" class="text-dark">--</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta secundaria: sección de trazabilidad -->
+          <div class="col-12 col-lg-5">
+            <div class="dashboard-card p-4 shadow-sm h-100">
+              <div class="d-flex align-items-center gap-2 mb-4">
+                <i class="bi bi-fingerprint fs-5 text-primary" aria-hidden="true"></i>
+                <h2 class="h5 fw-bold mb-0">Trazabilidad</h2>
+              </div>
+
+              <div class="mb-3 p-3 rounded-3 bg-light border">
+                <div class="text-uppercase text-muted fw-semibold small mb-1">
+                  ID de datos (dataId)
+                </div>
+                <div id="dataIdValue" class="trace-code">--</div>
+              </div>
+
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="text-uppercase text-muted fw-semibold small mb-1">
+                  ID de predicción (predictionId)
+                </div>
+                <div id="predictionIdValue" class="trace-code">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="py-3 text-center text-muted small border-top bg-white">
+      <div class="container">
+        Energy Prediction &middot; Arquitectura de microservicios
+      </div>
+    </footer>
+
+    <script>
+      // URL del endpoint de orquestación
+      const ORCHESTRATOR_URL = "http://localhost:8080/executions";
+
+      // Referencias a los elementos de la interfaz
+      const predictBtn = document.getElementById("predictBtn");
+      const predictBtnText = document.getElementById("predictBtnText");
+      const emptyState = document.getElementById("emptyState");
+      const loadingState = document.getElementById("loadingState");
+      const errorState = document.getElementById("errorState");
+      const errorMessage = document.getElementById("errorMessage");
+      const resultSection = document.getElementById("resultSection");
+
+      const predictionValueEl = document.getElementById("predictionValue");
+      const predictionTimestampEl = document.getElementById("predictionTimestamp");
+      const dataIdValueEl = document.getElementById("dataIdValue");
+      const predictionIdValueEl = document.getElementById("predictionIdValue");
+
+      /**
+       * Controla el estado visual de carga y deshabilita los botones
+       * para evitar múltiples peticiones simultáneas.
+       */
+      function setLoading(isLoading) {
+        const allActionButtons = document.querySelectorAll('button[onclick="predict()"]');
+        allActionButtons.forEach((btn) => {
+          btn.disabled = isLoading;
+        });
+
+        predictBtnText.textContent = isLoading ? "Solicitando..." : "Solicitar predicción";
+
+        if (isLoading) {
+          emptyState.classList.add("d-none");
+          errorState.classList.add("d-none");
+          resultSection.classList.add("d-none");
+          loadingState.classList.remove("d-none");
+        } else {
+          loadingState.classList.add("d-none");
+        }
+      }
+
+      /**
+       * Formatea una fecha ISO en la zona horaria local del usuario.
+       */
+      function formatLocalTimestamp(isoString) {
+        if (!isoString) return "Fecha no disponible";
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return isoString;
+
+        return date.toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "medium"
+        });
+      }
+
+      /**
+       * Muestra un mensaje de error comprensible en la interfaz.
+       */
+      function showError(message) {
+        errorMessage.textContent = message;
+        errorState.classList.remove("d-none");
+      }
+
+      /**
+       * Solicita una nueva predicción al servicio orchestrator-service
+       * mediante fetch() y actualiza el dashboard con la respuesta.
+       */
+      async function predict() {
+        setLoading(true);
+
+        try {
+          const response = await fetch(ORCHESTRATOR_URL, { method: "POST" });
+
+          if (!response.ok) {
+            throw new Error(
+              `El servidor respondió con un error HTTP ${response.status} (${response.statusText || "Error"}).`
+            );
+          }
+
+          const data = await response.json();
+
+          // Validar que la respuesta contenga el valor numérico esperado
+          const numericPrediction = Number(data.prediction);
+          if (Number.isNaN(numericPrediction)) {
+            throw new Error("La respuesta del servidor no contiene un valor de predicción válido.");
+          }
+
+          // Renderizar los datos sin alterar el valor (solo formato a 2 decimales)
+          predictionValueEl.textContent = numericPrediction.toFixed(2);
+          predictionTimestampEl.textContent = formatLocalTimestamp(data.timestamp);
+          dataIdValueEl.textContent = data.dataId ?? "No disponible";
+          predictionIdValueEl.textContent = data.predictionId ?? "No disponible";
+
+          resultSection.classList.remove("d-none");
+        } catch (error) {
+          // Distinguir errores de red/CORS frente a errores HTTP o de formato
+          const friendlyMessage =
+            error instanceof TypeError
+              ? "No se pudo conectar con el servicio orquestador en http://localhost:8080. Comprueba que los contenedores estén en ejecución."
+              : error.message;
+
+          showError(friendlyMessage);
+        } finally {
+          setLoading(false);
+        }
+      }
+    </script>
+  </body>
+</html>
